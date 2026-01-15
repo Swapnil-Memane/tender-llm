@@ -1,0 +1,24 @@
+# --- API layer ---
+fastapi
+uvicorn
+
+# --- Document parsing ---
+pdfplumber
+python-docx
+
+# --- LangChain core ---
+langchain
+langchain-huggingface
+langchain-community
+
+# --- Embeddings & Vector DB ---
+sentence-transformers
+faiss-cpu
+
+# --- LLM (OpenAI – optional) ---
+ollama
+openai
+
+# --- Utilities ---
+python-multipart
+tqdm
