@@ -53,14 +53,13 @@
 #     )
 #     return response.choices[0].message.content
 
-# Working local ollama implementation
-import ollama
+# Using Google Gemini API
+import os
+import google.generativeai as genai
+
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 def call_llm(prompt):
-    response = ollama.chat(
-        model="gemma3:1b",
-        messages=[
-            {"role": "user", "content": prompt}
-        ],
-    )
-    return response["message"]["content"]
+    model = genai.GenerativeModel("gemini-2.5-flash-lite")
+    response = model.generate_content(prompt)
+    return response.text

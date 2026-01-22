@@ -1,15 +1,16 @@
-# def retrieve_context(query, vectorstore, k=20):
-#     docs = vectorstore.similarity_search(query, k=k)
-#     return "\n\n".join([d.page_content for d in docs])
-
 """
 Retriever for tender documents
-Ensures scattered information is retrieved from multiple clauses/pages
+Supports:
+- Semantic retrieval
+- Dynamic query decomposition (broad questions)
+- Deduplication across clauses/pages
 """
 
 import os
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+
+from query_planner import decompose_question   # ✅ NEW
 
 DB_PATH = "vector_db"
 
@@ -28,32 +29,29 @@ class TenderRetriever:
             allow_dangerous_deserialization=True
         )
 
+    # -----------------------------
+    # Basic semantic retrieval
+    # -----------------------------
     def retrieve(self, query: str):
-        """
-        Retrieve top-k relevant chunks (not just one),
-        ensuring scattered tender info is captured
-        """
         docs = self.vectorstore.similarity_search(
             query,
             k=self.top_k
         )
-
         return docs
 
+    # -----------------------------
+    # Context builder (unchanged)
+    # -----------------------------
     def build_context(self, docs):
-        """
-        Build LLM-visible context with clause & page info
-        """
         context_blocks = []
-
-        seen = set()  # to avoid duplicate chunks
+        seen = set()
 
         for doc in docs:
             clause = doc.metadata.get("clause", "Not mentioned")
             page = doc.metadata.get("page", "Not mentioned")
             source = doc.metadata.get("source", "Unknown")
 
-            key = (clause, page, doc.page_content[:100])
+            key = (clause, page, doc.page_content[:120])
             if key in seen:
                 continue
             seen.add(key)
@@ -67,10 +65,48 @@ class TenderRetriever:
 
         return "\n\n".join(context_blocks)
 
+    # -----------------------------
+    # NEW: Dynamic multi-query retrieval
+    # -----------------------------
+    def retrieve_dynamic(self, question: str):
+        """
+        Uses query decomposition for broad questions
+        """
+        sub_queries = decompose_question(question)
+
+        all_docs = []
+
+        for q in sub_queries:
+            docs = self.retrieve(q)
+            all_docs.extend(docs)
+
+        # Deduplicate across sub-queries
+        unique = {}
+        for d in all_docs:
+            key = (
+                d.metadata.get("clause"),
+                d.metadata.get("page"),
+                d.page_content[:200]
+            )
+            unique[key] = d
+
+        return list(unique.values())
+
+    # -----------------------------
+    # NEW: Smart entry point
+    # -----------------------------
+    def retrieve_with_context_smart(self, question: str):
+        """
+        Auto-selects retrieval strategy
+        """
+        docs = self.retrieve_dynamic(question)
+        context = self.build_context(docs)
+        return context, docs
+
+    # -----------------------------
+    # Backward compatibility
+    # -----------------------------
     def retrieve_with_context(self, query: str):
-        """
-        One-call helper used by QA pipeline
-        """
         docs = self.retrieve(query)
         context = self.build_context(docs)
         return context, docs

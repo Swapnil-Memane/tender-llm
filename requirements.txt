@@ -8,6 +8,7 @@ python-docx
 
 # --- LangChain core ---
 langchain
+langchain-core
 langchain-huggingface
 langchain-community
 
@@ -18,6 +19,8 @@ faiss-cpu
 # --- LLM (OpenAI – optional) ---
 ollama
 openai
+groq
+google-generativeai
 
 # --- Utilities ---
 python-multipart

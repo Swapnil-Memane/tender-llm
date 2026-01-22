@@ -192,11 +192,10 @@ def extract_clause_number(text: str):
 
     return match.group(1) if match else None
 
+if __name__ == "__main__":
+    # Initial Tender ingestion (run once manually)
+    ingest_document(
+        r"data\raw\TENDER NO. CQI8171P25.pdf",
+        source_name="Bhubaneswar Tender.pdf"
+    )
 
-
-
-# Intial Tender ingestion  (run once)
-ingest_document(
-    r"data\raw\TENDER NO. CQI8171P25.pdf",
-    source_name="Bhubaneswar Tender.pdf"
-)
